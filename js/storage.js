@@ -212,7 +212,9 @@ const Storage = {
   },
 
   salvar() {
+    this.data._syncMeta = { atualizadoEm: new Date().toISOString() };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
+    if (typeof Cloud !== 'undefined') Cloud.enviarComAtraso(this.data);
   },
 
   restaurarExemplo() {

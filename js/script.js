@@ -6,8 +6,19 @@
 
 const App = {
 
-  iniciar() {
+  async iniciar() {
     Storage.carregar();
+    Cloud.iniciarAoAbrir();
+
+    if (Cloud.ativo) {
+      UI.toast('Sincronizando com a nuvem...');
+      const resultado = await Cloud.sincronizarNaAbertura(Storage.data);
+      Storage.data = resultado.dados;
+      Storage._garantirEstrutura();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(Storage.data));
+      if (resultado.origem === 'nuvem') UI.toast('Dados atualizados a partir da nuvem ☁️');
+    }
+
     this.aplicarPreferencias();
 
     const paginaInicial = location.hash ? location.hash.replace('#', '') : 'dashboard';

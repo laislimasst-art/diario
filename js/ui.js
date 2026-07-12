@@ -1503,6 +1503,12 @@ const UI = {
         </div>
       </div>
 
+      <div class="card mt-16">
+        <h2 style="margin-bottom:8px;">Sincronização entre aparelhos</h2>
+        <p class="texto-sec">Use o mesmo código em todos os aparelhos onde quiser ver os mesmos dados. Guarde esse código em local seguro — quem tiver o código consegue ver e editar seus dados.</p>
+        <div id="area-sync" class="mt-16"></div>
+      </div>
+
       <button class="btn btn-primario w-full mt-16" onclick="UI.salvarConfiguracoes()">Salvar configurações</button>
 
       <div class="card mt-24">
@@ -1513,6 +1519,68 @@ const UI = {
         </div>
       </div>
     `);
+    this.renderAreaSync();
+  },
+
+  renderAreaSync() {
+    const area = document.getElementById('area-sync');
+    if (!area) return;
+
+    if (!Cloud.configurado()) {
+      area.innerHTML = `<div class="tag amarelo">⚠️ Sincronização ainda não configurada pelo desenvolvedor (falta preencher js/firebase-config.js)</div>`;
+      return;
+    }
+
+    if (Cloud.ativo) {
+      area.innerHTML = `
+        <div class="tag verde">🟢 Sincronização ativa</div>
+        <div class="campo mt-16"><label>Seu código de sincronização</label><input type="text" id="sync-codigo-atual" value="${Cloud.codigo}" readonly></div>
+        <div class="flex gap-12 mt-8" style="flex-wrap:wrap;">
+          <button class="btn btn-secundario" onclick="UI.sincronizarAgora()">🔄 Sincronizar agora</button>
+          <button class="btn btn-perigo" onclick="UI.desconectarSync()">Desconectar deste aparelho</button>
+        </div>
+      `;
+    } else {
+      area.innerHTML = `
+        <div class="tag rose">🔴 Sincronização desativada neste aparelho</div>
+        <div class="campo mt-16"><label>Código de sincronização</label><input type="text" id="sync-codigo-novo" placeholder="Crie um código único, ex: lais-evoluir-8k2p9x"></div>
+        <button class="btn btn-primario mt-8" onclick="UI.conectarSync()">Conectar</button>
+        <p class="texto-sec mt-8">Dica: crie um código longo e só seu (letras, números). Use o mesmo código em todos os aparelhos.</p>
+      `;
+    }
+  },
+
+  conectarSync() {
+    const codigo = document.getElementById('sync-codigo-novo').value;
+    const resultado = Cloud.conectar(codigo);
+    if (!resultado.ok) { this.toast(resultado.msg); return; }
+    this.toast('Conectando e sincronizando...');
+    Cloud.sincronizarNaAbertura(Storage.data).then(r => {
+      Storage.data = r.dados;
+      Storage._garantirEstrutura();
+      Storage.salvar();
+      this.toast(r.origem === 'nuvem' ? 'Dados recebidos da nuvem! ☁️' : 'Dados enviados para a nuvem! ☁️');
+      this.renderizarPagina();
+    });
+  },
+
+  desconectarSync() {
+    this.confirmar('Desconectar a sincronização neste aparelho? Seus dados locais continuam salvos aqui, mas pararão de se atualizar automaticamente com os outros aparelhos.', () => {
+      Cloud.desconectar();
+      this.toast('Sincronização desconectada.');
+      this.renderizarPagina();
+    });
+  },
+
+  sincronizarAgora() {
+    this.toast('Sincronizando...');
+    Cloud.sincronizarNaAbertura(Storage.data).then(r => {
+      Storage.data = r.dados;
+      Storage._garantirEstrutura();
+      Storage.salvar();
+      this.toast(r.origem === 'nuvem' ? 'Dados atualizados a partir da nuvem! ☁️' : 'Tudo sincronizado! ☁️');
+      this.renderizarPagina();
+    });
   },
 
   salvarConfiguracoes() {
